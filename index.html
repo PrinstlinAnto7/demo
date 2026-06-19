@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to the Creepy World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Homepage Container */
+        .homepage-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Poster Background */
+        .poster-bg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Interactive Button - Moved up and pinned over the background */
+        .dare-button {
+            position: absolute;
+            bottom: 12%; /* Securely absolute-positioned above the creators' names */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 12px 35px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff0000;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ff0000;
+            border-radius: 5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .dare-button:hover {
+            color: #fff;
+            background: #ff0000;
+            box-shadow: 0 0 30px #ff0000, inset 0 0 10px #000;
+            text-shadow: 0 0 5px #000;
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        /* Hidden Jumpscare Overlay */
+        .jumpscare-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background-color: #000;
+        }
+
+        .jumpscare-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            animation: shake 0.08s infinite;
+        }
+
+        /* Intense, violent shaking effect for the jumpscare */
+        @keyframes shake {
+            0% { transform: translate(3px, 2px) rotate(0deg); }
+            10% { transform: translate(-2px, -3px) rotate(-1.5deg); }
+            20% { transform: translate(-4px, 0px) rotate(1.5deg); }
+            30% { transform: translate(0px, 3px) rotate(0deg); }
+            40% { transform: translate(2px, -2px) rotate(1.5deg); }
+            50% { transform: translate(-2px, 3px) rotate(-1.5deg); }
+            60% { transform: translate(-4px, 2px) rotate(0deg); }
+            70% { transform: translate(3px, 2px) rotate(-1.5deg); }
+            80% { transform: translate(-2px, -2px) rotate(1.5deg); }
+            90% { transform: translate(3px, 3px) rotate(0deg); }
+            100% { transform: translate(2px, -3px) rotate(-1.5deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop autoplay>
+        <source src="background1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="homepage-container">
+        <img class="poster-bg" src="poster1.png" alt="Horror Poster">
+        <button class="dare-button" id="enter-btn">Enter if you Dare!</button>
+    </div>
+
+    <div class="jumpscare-overlay" id="jumpscare-screen">
+        <img class="jumpscare-img" src="jumpscare1.png" alt="Jumpscare!">
+    </div>
+
+    <script>
+        const bgMusic = document.getElementById('bg-music');
+        const enterBtn = document.getElementById('enter-btn');
+        const jumpscareScreen = document.getElementById('jumpscare-screen');
+
+        // Start background music on first user interaction due to modern browser constraints
+        window.addEventListener('click', () => {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(err => console.log("Audio playback initialized."));
+            }
+        }, { once: true });
+
+        // Synthesize a terrifying, chaotic screech/scream sound using Web Audio API
+        function playScreamSound() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            
+            const ctx = new AudioContext();
+            const now = ctx.currentTime;
+            
+            // Primary high-pitched screech oscillator
+            const osc1 = ctx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(800, now);
+            osc1.frequency.linearRampToValueAtTime(2200, now + 0.1);
+            osc1.frequency.linearRampToValueAtTime(600, now + 0.6);
+            osc1.frequency.linearRampToValueAtTime(1500, now + 1.5);
+            
+            // Secondary dissonant oscillator for a jarring distortion effect
+            const osc2 = ctx.createOscillator();
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(850, now);
+            osc2.frequency.linearRampToValueAtTime(2150, now + 0.15);
+            osc2.frequency.linearRampToValueAtTime(550, now + 0.7);
+            
+            // Frequency Modulation (FM) to add chaotic, gritty vibration
+            const modulator = ctx.createOscillator();
+            const modGain = ctx.createGain();
+            modulator.frequency.setValueAtTime(50, now);
+            modGain.gain.setValueAtTime(300, now);
+            
+            // Generate harsh texture noise
+            const bufferSize = ctx.sampleRate * 2; // 2 seconds
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            
+            // Noise Filter to make it sound raspy and breathy like a real scream
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1000, now);
+            filter.frequency.linearRampToValueAtTime(3000, now + 0.3);
+            
+            // Master volume tracking
+            const gainNode = ctx.createGain();
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(0.9, now + 0.05); // Sharp explosion of sound
+            gainNode.gain.linearRampToValueAtTime(0.6, now + 0.5);  // Sustained screaming noise
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 2.0); // Fades out over 2 seconds
+
+            // Routing audio graph
+            modulator.connect(modGain);
+            modGain.connect(osc1.frequency);
+            modGain.connect(osc2.frequency);
+            
+            noise.connect(filter);
+            
+            osc1.connect(gainNode);
+            osc2.connect(gainNode);
+            filter.connect(gainNode);
+            
+            gainNode.connect(ctx.destination);
+            
+            // Start everything instantly
+            osc1.start(now);
+            osc2.start(now);
+            modulator.start(now);
+            noise.start(now);
+            
+            // Stop nodes cleanly after audio completes
+            osc1.stop(now + 2.0);
+            osc2.stop(now + 2.0);
+            modulator.stop(now + 2.0);
+            noise.stop(now + 2.0);
+        }
+
+        // Trigger Jumpscare Event
+        enterBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Stop event bubbling
+            
+            // Mute background loop instantly for maximum jump effect
+            bgMusic.pause();
+            
+            // Trigger synthesized horror scream
+            playScreamSound();
+
+            // Display full-screen shaking visual overlay
+            jumpscareScreen.style.display = 'block';
+            
+            // Force browser into true Fullscreen mode if supported
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen();
+            } else if (document.documentElement.webkitRequestFullscreen) {
+                document.documentElement.webkitRequestFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>
